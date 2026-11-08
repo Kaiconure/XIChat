@@ -378,7 +378,8 @@ function MessageSenderCoRoutine()
                         item.mode == 'experience' or
                         item.mode == 'zone' or
                         item.mode == 'interaction' or
-                        item.mode == 'defeat'
+                        item.mode == 'defeat' or
+                        item.mode == 'bazaar'
                     then
                         config = 
                             addon_state.settings and

@@ -406,7 +406,55 @@ function addon_onIncomingText(original_message, modified_message, original_mode,
     -- end
 end
 
+local function queueBazaarSale(original)
+    if not isPersonalMessageTypeAllowed('bazaar') and not getRoutingRecipient() then
+        return
+    end
+
+    -- 0x10A is sent to the seller only after a successful sale. Its documented
+    -- fields contain no price, proceeds, or tax; do not interpret unknown fields.
+    if type(original) ~= 'string' or #original < 32 then
+        return
+    end
+    local sale = packets.parse('incoming', original)
+    local buyer = sale['Buyer Name']
+    local item_id = sale['Item ID']
+    local quantity = sale['Quantity']
+    if type(buyer) ~= 'string' or buyer == '' or
+        type(item_id) ~= 'number' or item_id <= 0 or
+        type(quantity) ~= 'number' or quantity <= 0 then
+        return
+    end
+
+    local item = resources.items and resources.items[item_id]
+    local item_name = item and (item.en or item.name) or ('Item #%d'):format(item_id)
+    local message = ("%s purchased %d x %s from %s's bazaar."):format(
+        buyer, quantity, item_name, addon_state.player.name)
+    if getRoutingRecipient() then
+        routePersonalNotification(message, buyer)
+        return
+    end
+
+    message_queue:enqueue({
+        timestamp = makePortableTimestamp(),
+        player_name = addon_state.player.name,
+        server_name = addon_state.server_name,
+        message = message,
+        mode = 'bazaar',
+        sender = buyer,
+        buyer_name = buyer,
+        item_id = item_id,
+        item_name = item_name,
+        quantity = quantity
+    })
+end
+
 function addon_onIncomingChunk(id, original, modified, injected, blocked)
+
+    if id == 0x10A and not injected and not blocked then
+        queueBazaarSale(original)
+    end
+
 	if id == 0x00B then
         addon_state.items_initialized = false
     elseif id == 0x00A then

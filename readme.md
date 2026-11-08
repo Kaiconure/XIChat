@@ -35,11 +35,28 @@ effect immediately. Settings are loaded again on login or `//xic reload`.
 The Windower Send addon must be loaded, and the recipient must be running XIChat
 with a personal license that allows notifications.
 
-Incoming and outgoing tells, checks received, and targeted emotes tracked by
+Incoming and outgoing tells, checks received, bazaar sales, and targeted emotes tracked by
 XIChat are forwarded using `send Carbonite xic notify "<message>"`. Notifications
 identify the original character, for example `Steris received a tell: Kaladin>> Hello!`.
 Interactions involving Carbonite are suppressed, regardless of name casing.
+This includes bazaar purchases made by Carbonite. Routed bazaar notifications
+include the buyer, item, quantity, and original seller in the message text.
 Characters with a personal license continue to use their own license and filters.
+
+## Bazaar sale messages
+
+Successful purchases from your bazaar are sent to `/api/messages/personal` with
+`mode: "bazaar"`. They use your personal license, the `bazaar` exclusion, and the
+existing sender ignore list. Server support is required to accept these messages.
+
+Alongside the usual timestamp, player, server, and message fields, the payload
+contains `buyer_name`, `sender` (the buyer), `item_id`, `item_name`, and `quantity`.
+For example: `Kaladin purchased 12 x Fire Crystal from Steris's bazaar.`
+
+The seller's successful-sale packet (`0x10A`) has no documented gil or tax field.
+Gil totals are omitted rather than inferred from unrelated balance updates or
+undocumented packet bytes. A live in-game sale is still needed to validate this
+against retail traffic.
 
 ## FAQs
 

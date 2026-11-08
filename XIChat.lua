@@ -16,6 +16,7 @@ require('addon-info')
 require('sets')         -- Gives us some extra helpers for finding specific elements within a set
 
 resources   = require('resources')  -- Provides data on many different game object types
+packets     = require('packets')    -- Decodes game packets
 files       = require('files')      -- Lets us work with files
 json        = require('jsonlua')    -- Lets us work with JSON
 config      = require('config')     -- Gives us the ability to easily read and write standard Windower config files
