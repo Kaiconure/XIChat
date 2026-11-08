@@ -27,7 +27,7 @@ Matching messages are sent to a custom web service, which handles message normal
 On a character without a personal license, configure a recipient with:
 
 ```text
-//xic routing -name Carbonite
+//xic routing -name Samsonite
 ```
 
 This saves `routing_recipient` in `config/<player-name>.settings.json` and takes
@@ -36,10 +36,10 @@ The Windower Send addon must be loaded, and the recipient must be running XIChat
 with a personal license that allows notifications.
 
 Incoming and outgoing tells, checks received, bazaar sales, and targeted emotes tracked by
-XIChat are forwarded using `send Carbonite xic notify "<message>"`. Notifications
+XIChat are forwarded using `send Samsonite xic notify "<message>"`. Notifications
 identify the original character, for example `Steris received a tell: Kaladin>> Hello!`.
-Interactions involving Carbonite are suppressed, regardless of name casing.
-This includes bazaar purchases made by Carbonite. Routed bazaar notifications
+Interactions involving Samsonite are suppressed, regardless of name casing.
+This includes bazaar purchases made by Samsonite. Routed bazaar notifications
 include the buyer, item, quantity, and original seller in the message text.
 Characters with a personal license continue to use their own license and filters.
 
