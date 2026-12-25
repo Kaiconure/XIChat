@@ -38,6 +38,7 @@ with a personal license that allows notifications.
 Incoming and outgoing tells, checks received, bazaar sales, and targeted emotes tracked by
 XIChat are forwarded using `send Samsonite xic notify "<message>"`. Notifications
 identify the original character, for example `Steris received a tell: Kaladin>> Hello!`.
+KO and revival messages use the same route and include the zone when available.
 Interactions involving Samsonite are suppressed, regardless of name casing.
 This includes bazaar purchases made by Samsonite. Routed bazaar notifications
 include the buyer, item, quantity, and original seller in the message text.

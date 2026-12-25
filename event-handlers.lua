@@ -54,56 +54,36 @@ function addon_onLinkshellChange(new_name, old_name)
 end
 
 function addon_onStatusChange(new_status_id, old_status_id)
-    if type(new_status_id) == 'number' then
-        -- Relevant Status values:
-        --  0: Idle
-        --  1: Engaged
-        --  2: Dead
-        --  3: Engaged Dead
-        if 
-            (new_status_id == 2 or new_status_id == 3) and  -- To: KO
-            (old_status_id ~= 2 and old_status_id ~= 3)     -- From: non-KO
-        then
-            if not isPersonalMessageTypeAllowed('defeat') then
-                return
-            end
+    if type(new_status_id) ~= 'number' then return end
 
-            local info = windower.ffxi.get_info()
-            local zone = info and info.zone and resources.zones[info.zone]
+    -- Both Dead (2) and Engaged Dead (3) count as KO.
+    local is_ko = new_status_id == 2 or new_status_id == 3
+    local was_ko = old_status_id == 2 or old_status_id == 3
+    if is_ko == was_ko then return end
 
-            message_queue:enqueue({
-                timestamp = makePortableTimestamp(),
-                player_name = addon_state.player.name,
-                server_name = addon_state.server_name,
-                message = '%s has been defeated%s.':format(
-                    addon_state.player.name,
-                    zone and ' in %s':format(zone.name) or ''
-                ),
-                mode = 'defeat'
-            })
-        elseif
-            (new_status_id ~= 2 and new_status_id ~= 3) and -- To: non-KO
-            (old_status_id == 2 or old_status_id == 3)      -- From: KO
-        then
-            if not isPersonalMessageTypeAllowed('defeat') then
-                return
-            end
+    local route = getRoutingRecipient()
+    if not route and not isPersonalMessageTypeAllowed('defeat') then return end
 
-            local info = windower.ffxi.get_info()
-            local zone = info and info.zone and resources.zones[info.zone]
+    local info = windower.ffxi.get_info()
+    local zone = info and info.zone and resources.zones[info.zone]
+    local message = '%s has %s%s.':format(
+        addon_state.player.name,
+        is_ko and 'been defeated' or 'returned from defeat',
+        zone and ' in %s':format(zone.name) or ''
+    )
 
-            message_queue:enqueue({
-                timestamp = makePortableTimestamp(),
-                player_name = addon_state.player.name,
-                server_name = addon_state.server_name,
-                message = '%s has returned from defeat%s.':format(
-                    addon_state.player.name,
-                    zone and ' in %s':format(zone.name) or ''
-                ),
-                mode = 'defeat'
-            })
-        end
+    if route then
+        routePersonalNotification(message)
+        return
     end
+
+    message_queue:enqueue({
+        timestamp = makePortableTimestamp(),
+        player_name = addon_state.player.name,
+        server_name = addon_state.server_name,
+        message = message,
+        mode = 'defeat'
+    })
 end
 
 function addon_onZoneChange(new_zone_id, old_zone_id)
