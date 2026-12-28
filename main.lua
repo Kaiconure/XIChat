@@ -130,6 +130,7 @@ function loadSettings(reload, game_info)
     end
 
     -- Do nothing if we're not currently logged in, but clear the settings in that case.
+    personal_socket.stop()
     local info = game_info or windower.ffxi.get_info()
     if not info or not info.logged_in then
         addon_state.settings = nil
@@ -146,6 +147,7 @@ function loadSettings(reload, game_info)
             --print('loadSettings: Found server name %s with player %s':format(addon_state.server_name, addon_state.player.name))
 
             addon_state.settings = settings_manager:load(addon_state.player.name, addon_state.server_name)
+            personal_socket.start()
 
             -- Enable HTTP logging if verbose output is requested
             if addon_state.settings and addon_state.settings.config and addon_state.settings.config.http_logging then

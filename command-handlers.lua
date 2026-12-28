@@ -1,4 +1,5 @@
 CommandHandlers = {}
+CommandHandlers['ws'] = personal_socket.command
 
 ---------------------------------------------------------------------
 -- TODO: Implement command handlers, which will execute when
@@ -36,17 +37,23 @@ CommandHandlers['list'] = CommandHandlers['lslist']
 
 CommandHandlers['routing'] = function (...)
     local args = {...}
-    if #args ~= 2 or args[1] ~= '-name' or not args[2]:match('^%a+$') then
-        writeColoredMessage(ChatColors.red, 'Usage: //xic routing -name <player>')
-        return
-    end
     local player = addon_state.player
     if not player or not player.name then
         writeColoredMessage(ChatColors.red, 'A logged-in character is required to configure routing.')
         return
     end
-    local recipient = capitalizeFirst(args[2]:lower())
-    if recipient:lower() == player.name:lower() then
+    if #args == 0 or (#args == 1 and args[1] == 'status') then
+        writeMessage('XIChat routing: %s', getRoutingRecipient() or 'off')
+        return
+    end
+    local recipient
+    if #args == 2 and args[1] == '-name' and #args[2] <= 15 and args[2]:match('^[A-Za-z]+$') then
+        recipient = capitalizeFirst(args[2]:lower())
+    elseif #args ~= 1 or args[1] ~= 'off' then
+        writeColoredMessage(ChatColors.red, 'Usage: //xic routing -name <player> or //xic routing off|status')
+        return
+    end
+    if recipient and recipient:lower() == player.name:lower() then
         writeColoredMessage(ChatColors.red, 'The routing recipient must be another character.')
         return
     end
@@ -55,8 +62,10 @@ CommandHandlers['routing'] = function (...)
         writeColoredMessage(ChatColors.red, 'Failed to save routing settings: %s', tostring(err))
         return
     end
-    if addon_state.settings then addon_state.settings.routing_recipient = recipient end
-    writeMessage('Routing recipient set to: %s', colorize(ChatColors.green, recipient))
+    if addon_state.settings then
+        addon_state.settings.routing_recipient = recipient
+    end
+    writeMessage('XIChat routing: %s', getRoutingRecipient() or 'off')
 end
 
 CommandHandlers['notify'] = function (...)

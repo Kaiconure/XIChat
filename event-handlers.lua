@@ -4,6 +4,7 @@
 
 function addon_onLoad()
     addon_state.player = windower.ffxi.get_player()
+    http.select_module(addon_state.player and addon_state.player.name)
     --print('addon_onLoad: Player=%s':format(addon_state.player and addon_state.player.name or 'nil'))
 
     loadSettings()
@@ -21,6 +22,7 @@ end
 
 function addon_onUnload()
     addon_state.unloading = true
+    personal_socket.stop()
 
     addon_state.server_id = nil
     addon_state.server_name = nil
@@ -30,9 +32,10 @@ end
 
 function addon_onLogin(name)
     addon_state.player = windower.ffxi.get_player()
+    http.select_module(name)
     --print('addon_onLogin: Player=%s':format(addon_state.player and addon_state.player.name or 'nil'))
 
-    loadSettings()
+    loadSettings(true)
     showWelcomeMessage()
 
     --print('addon_onLogin: Has settings? %s':format(addon_state.settings and 'Yes' or 'No'))
@@ -41,7 +44,10 @@ function addon_onLogin(name)
 end
 
 function addon_onLogout(name)
+    personal_socket.stop()
+    require('party-context')(nil)
     http.disable_logging()
+    http.select_module(nil)
 
     addon_state.server_id = nil
     addon_state.server_name = nil
@@ -87,6 +93,7 @@ function addon_onStatusChange(new_status_id, old_status_id)
 end
 
 function addon_onZoneChange(new_zone_id, old_zone_id)
+    addon_state.chat_block_until = os.time() + 5
 
     -- Exit early of this message type is not allowed
     if not isPersonalMessageTypeAllowed('zone') then
@@ -138,6 +145,10 @@ function addon_onExamined(examined_by, examined_by_index)
 
     if type(examined_by) == 'string' then
         local me = windower.ffxi.get_mob_by_target('me')
+        local examiner = examined_by_index and windower.ffxi.get_mob_by_index(examined_by_index)
+        -- The examined event is always directed at the local player. If an
+        -- index resolves, reject stale matches and non-player entities.
+        local direct = not examiner or (examiner.is_npc == false and examiner.name == examined_by)
 
         message_queue:enqueue({
             timestamp = makePortableTimestamp(),
@@ -146,6 +157,7 @@ function addon_onExamined(examined_by, examined_by_index)
             message = '%s has examined %s.':format(examined_by, me and me.name or 'you'),
             mode = 'interaction',
             sub_mode = 'examine',
+            interaction_target = direct and addon_state.player.name or nil,
             sender = examined_by
         })
     end
@@ -184,11 +196,9 @@ function addon_onEmote(emote_id, sender_id, target_id, is_motion_only)
                 sender and sender.name or 'Unknown'
             )
 
-            -- if getRoutingRecipient() then
-            --     routePersonalNotification('%s observed an emote: %s':format(addon_state.player.name, message),
-            --         sender and sender.name or '', target.name)
-            --     return
-            -- end
+            -- Observed party emotes are still notifications, but only a
+            -- different player targeting this character can receive a reply.
+            local direct = target.id == me.id and sender and sender.id ~= me.id and sender.is_npc == false
 
             message_queue:enqueue({
                 timestamp = makePortableTimestamp(),
@@ -197,6 +207,7 @@ function addon_onEmote(emote_id, sender_id, target_id, is_motion_only)
                 message = message,
                 mode = 'interaction',
                 sub_mode = 'emote',
+                interaction_target = direct and addon_state.player.name or nil,
                 sender = sender and sender.name
             })
         end
@@ -311,9 +322,12 @@ function addon_onIncomingText(original_message, modified_message, original_mode,
 
         if is_valid_incoming or is_valid_outgoing then
             if getRoutingRecipient() then
-                routePersonalNotification('%s %s a tell: %s':format(addon_state.player.name,
-                    is_valid_outgoing and 'sent' or 'received', original_message),
-                    is_valid_outgoing or is_valid_incoming)
+                local peer = is_valid_outgoing or is_valid_incoming
+                local notice = '%s %s a tell: %s':format(addon_state.player.name,
+                    is_valid_outgoing and 'sent' or 'received', original_message)
+                if not require('tell-relay').notify(peer, notice) then
+                    routePersonalNotification(notice, peer)
+                end
                 return
             end
             message_queue:enqueue({
@@ -350,6 +364,8 @@ function addon_onIncomingText(original_message, modified_message, original_mode,
                 server_name = addon_state.server_name,
                 message = original_message,
                 mode = 'party',
+                party_context = addon_state.settings.websocket and addon_state.settings.party_send
+                    and require('party-context')(windower.ffxi.get_party()) or nil,
                 sender = is_valid -- Note: The match check is set up so it will capture the party member's name
             })
         end

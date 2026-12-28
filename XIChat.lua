@@ -25,6 +25,7 @@ extdata     = require('extdata')    -- Get extended resource information
 socket = {}
 
 http = require('http-helper')
+personal_socket = require('websocket-helper')
 
 require('main')
 require('command-handlers')
@@ -49,3 +50,4 @@ windower.register_event('emote', addon_onEmote)
 windower.register_event('incoming text', addon_onIncomingText)
 windower.register_event('incoming chunk', addon_onIncomingChunk)
 windower.register_event('addon command', addon_onAddonCommand)
+windower.register_event('ipc message', require('tell-relay').receive)

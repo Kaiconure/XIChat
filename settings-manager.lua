@@ -11,7 +11,14 @@ function manager:empty(player_name, server_name)
         linkshells = {},
         personal = {},
         config = {},
-        routing_recipient = player_settings.routing_recipient
+        routing_recipient = player_settings.routing_recipient,
+        -- Missing preferences follow license permissions. Explicit local opt-outs win.
+        websocket = player_settings.websocket ~= false,
+        tell_send = player_settings.tell_send ~= false,
+        party_send = player_settings.party_send ~= false,
+        ls1_send = player_settings.ls1_send ~= false,
+        ls2_send = player_settings.ls2_send ~= false,
+        command_send = player_settings.command_send == true
     }
 end
 
@@ -19,16 +26,26 @@ function manager:loadPlayerSettings(player_name)
     if type(player_name) ~= 'string' or not player_name:match('^%a+$') then
         return {}
     end
-    local file = files.new('./config/players/%s.json':format(player_name))
+    local file = files.new(('./config/players/%s.json'):format(player_name))
     if not file:exists() then return {} end
     local ok, settings = pcall(json.parse, file:read() or '')
-    return ok and type(settings) == 'table' and settings or {}
+    if ok and type(settings) == 'table' then return settings end
+    -- Never silently re-enable remote input if a preferences file is unreadable.
+    return {websocket=false, tell_send=false, party_send=false}
+end
+
+function manager:saveWebSocket(player_name, enabled, mode)
+    local settings = self:loadPlayerSettings(player_name)
+    settings[mode and (mode .. '_send') or 'websocket'] = enabled
+    local file = files.new(('./config/players/%s.json'):format(player_name))
+    file:write(json.stringify(settings))
 end
 
 function manager:saveRoutingRecipient(player_name, recipient)
     local settings = self:loadPlayerSettings(player_name)
+    settings.routing_replies = nil -- Retire the former separate reply preference.
     settings.routing_recipient = recipient
-    local file = files.new('./config/players/%s.json':format(player_name))
+    local file = files.new(('./config/players/%s.json'):format(player_name))
     file:write(json.stringify(settings))
 end
 
@@ -45,7 +62,7 @@ function manager:load(player_name, server_name)
     end
 
     -- Construct the player's settings file name and verify it exists
-    local file_name = './licenses/%s.json':format(player_name)
+    local file_name = ('./licenses/%s.json'):format(player_name)
     local file = files.new(file_name)
     if not file:exists() then
         return self:empty(player_name, server_name)

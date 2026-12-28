@@ -1,12 +1,51 @@
-local HTTP_DLL_VERSION  = '15'
-local HTTP_DLL_NAME     = 'windower_http%s':format(HTTP_DLL_VERSION)
+local HTTP_DLL_VERSION  = '16'
+local HTTP_DLL_NAME     = 'windower_http' .. HTTP_DLL_VERSION
 local ADDON_PATH        = windower.addon_path:gsub('\\', '/'):gsub('//', '/')
 
 package.cpath = package.cpath .. ';' .. (ADDON_PATH .. 'dll/?.dll')
 
 local helper = {}
 
-helper.http = require(HTTP_DLL_NAME)
+-- Upgrades can arrive before the matching DLL. Keep HTTP working on version 15.
+local loaded, module = pcall(require, HTTP_DLL_NAME)
+if loaded then
+    helper.http = module
+else
+    HTTP_DLL_NAME = 'windower_http15'
+    helper.http = require(HTTP_DLL_NAME)
+end
+
+-- The native build writes a per-character selector only after deploying the DLL.
+-- Keep the release module available for logout, character switches and failed builds.
+local release_http = helper.http
+
+function helper.select_module(player_name)
+    helper.http = release_http
+    helper.module_name = HTTP_DLL_NAME
+    if not player_name or not player_name:match('^%a+$') then return end
+
+    local path = ADDON_PATH .. 'config/' .. player_name .. '.dll-development.txt'
+    local selector = io.open(path, 'r')
+    if not selector then return end
+    local name = selector:read('*l')
+    selector:close()
+
+    if not name or not name:match('^windower_http%d+_dev%d+$') then
+        print('XIChat: Invalid development DLL selection. Using ' .. HTTP_DLL_NAME)
+        return
+    end
+
+    local ok, module = pcall(require, name)
+    if ok and type(module) == 'table' and type(module.send_http_request) == 'function'
+        and type(module.configure_logging) == 'function' then
+        helper.http = module
+        helper.module_name = name
+        print('XIChat: Loaded development DLL ' .. name)
+    else
+        print('XIChat: Could not load ' .. name .. '. Using ' .. HTTP_DLL_NAME)
+        if not ok then print(tostring(module):match('^[^\r\n]*')) end
+    end
+end
 
 ---------------------------------------------------------------------------------
 -- Turn a table of name/value header pairs into a JSON string for use
