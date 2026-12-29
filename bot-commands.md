@@ -8,13 +8,15 @@ Use `/xichat` in your **XIChat Direct** Discord DM. Type `//xic` commands in FFX
 
 | In-game command | What it does |
 | --- | --- |
-| `//xic ws status` | Show the loaded DLL, connection state and local settings. “Per license” means the addon allows the feature if your license grants it. |
+| `//xic ws status` | Show the loaded DLL, connection state, clock synchronization and local settings. “Per license” means the addon allows the feature if your license grants it. |
 | `//xic ws off` | Disconnect this character and stop interactive chat, replies, status queries and remote commands. Ordinary notification forwarding continues. |
 | `//xic ws on` | Reconnect with your saved preferences. This is the default on a fresh install. |
 | `//xic ws retry` | Restart the connection after a permission or connection change. |
 | `//xic ws ping` | Check the connected service's response time. |
 
 The master switch applies to **one character**. It remembers your choices across reloads and logins. Turning it back on preserves individual settings, including any prior Windower command opt-in.
+
+With DLL 17, XIChat measures the service clock automatically. If a request reports that clock synchronization is unavailable, wait a few seconds and check `//xic ws status`. A healthy sample shows the timing source, round trip and approximate correction. The correction only applies inside XIChat. It never changes the Windows clock.
 
 ## Choose a character in Discord
 
@@ -25,9 +27,11 @@ The master switch applies to **one character**. It remembers your choices across
 | `/xichat clear` | Clear your default sender. |
 | `/xichat panel` | Bring a copy of the selected character's controls to the bottom of the DM. Pin the original panel for use across reconnects. |
 | `/xichat status` | Show jobs, zone, HP, MP and TP. |
-| `/xichat partyinfo` | Show each party member's activity, HP, MP, available percentages and TP. |
+| `/xichat partyinfo` | Show each party member's zone, map square when available, activity, HP, MP, available percentages and TP. |
 
 Party activity includes Idle, Engaged, Mounted, Resting and KO. If Windower can't see a member or they're in another zone, the panel shows **Out of range** and keeps any available vitals. Unrecognized states appear as **Status unavailable**.
+
+Party Info shows each known zone, even for members in other zones. A map square such as **H-8** appears only when Windower can resolve a position in your current zone. Locations are snapshots taken when you request them.
 
 Add `from:Carbonite@Bahamut` to a panel, status, or send command to select that character explicitly. If you have multiple characters online and no default, choose one with `from`. A button always uses the character shown on it.
 

@@ -43,8 +43,12 @@ function relay.send(session, id, route, text, expires, generation)
     local alt, peer = route:match('^([A-Za-z]+)%.([A-Za-z]+)$')
     if pending or not alt or #alt > 15 or #peer > 15 or alt:lower() == peer:lower()
         or alt:lower() == session.player:lower() or peer:lower() == session.player:lower() then return 'blocked' end
-    local deadline = math.min(tonumber(expires), (os.time() + 6) * 1000)
-    pending = {session=session, id=id, generation=generation, alt=alt, peer=peer, deadline=deadline}
+    -- IPC peers share this computer's clock, including older addon versions.
+    local left, reason = require('clock-sync').remaining(session, expires)
+    if not left then return reason end
+    local deadline = os.time() * 1000 + math.min(left, 6000)
+    pending = {session=session, id=id, generation=generation, alt=alt, peer=peer,
+        deadline=require('clock-sync').seconds() * 1000 + math.min(left, 6000)}
     if not pcall(publish, 'reply', session.server, session.player, alt, peer,
         string.format('%s %.0f %s', id, deadline, text)) then
         pending = nil
@@ -60,15 +64,16 @@ end
 function relay.poll(session)
     local request = pending
     if not request or request.session ~= session then return end
-    if not request.result and os.time() * 1000 < request.deadline then return end
+    if not request.result and require('clock-sync').seconds() * 1000 < request.deadline then return end
     pending = nil
     session.dll.ws_ack(session.id, request.id, request.result or 'relay_timeout', request.generation)
 end
 
 local function deliver(main, peer, id, expires, text, info)
-    local now, settings = os.time(), addon_state.settings
+    local now, settings = require('clock-sync').seconds(), addon_state.settings
     if getRoutingRecipient() ~= main or not settings.websocket or not settings.tell_send then return 'relay_denied' end
-    if expires <= now * 1000 or expires > (now + 7) * 1000 then return 'expired' end
+    local wall = os.time()
+    if expires <= wall * 1000 or expires > (wall + 7) * 1000 then return 'expired' end
     if info.zoning or now < (addon_state.chat_block_until or 0)
         or not windower.ffxi.get_mob_by_target('me') then return 'unavailable' end
     for key, expiry in pairs(seen) do

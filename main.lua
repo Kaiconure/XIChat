@@ -131,6 +131,7 @@ function loadSettings(reload, game_info)
 
     -- Do nothing if we're not currently logged in, but clear the settings in that case.
     personal_socket.stop()
+    require('clock-sync').reset()
     local info = game_info or windower.ffxi.get_info()
     if not info or not info.logged_in then
         addon_state.settings = nil
@@ -345,6 +346,7 @@ function MessageSenderCoRoutine()
                 info.server ~= addon_state.server_id,
                 info
             )
+            require('clock-sync').poll(settings, http.http)
 
             local num_sent = 0
 

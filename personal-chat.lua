@@ -16,9 +16,9 @@ return function(session, id, mode, to, text, expires, event, generation)
         or (chat and text:find('[<>]')) then
         return 'blocked'
     end
-    local now = os.time()
-    local deadline = tonumber(expires)
-    if not deadline or deadline <= now * 1000 or deadline > (now + 19) * 1000 then return 'expired' end
+    local now = require('clock-sync').seconds()
+    local left, reason = require('clock-sync').remaining(session, expires)
+    if not left then return reason end
     for key, expiry in pairs(seen) do
         if expiry <= now then seen[key] = nil end
     end

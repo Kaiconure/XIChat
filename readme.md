@@ -22,6 +22,12 @@ Matching messages are sent to a custom web service, which handles message normal
 
 **API keys should be treated like passwords.** Keep them safe.
 
+## Automatic clock synchronization
+
+XIChat 2.0.1 with DLL 17 measures the service clock in the background. This helps match copies of the same linkshell message from different players and keeps Discord requests on their 15-second deadline even when your PC clock is off. XIChat never changes your Windows clock.
+
+Linkshell-only characters use HTTPS without opening a WebSocket. Forwarding continues while XIChat gets its first timing sample. Use `//xic ws status` to see the timing source and approximate clock correction. If you see **legacy system clock**, check that you installed the DLL bundled with the release.
+
 ## Private Discord controls
 
 See the [bot command reference](bot-commands.md) for Discord examples, Windower switches, and tell routing.
@@ -36,7 +42,7 @@ The character and server appear on the panel. **Send Tell** asks for a recipient
 
 Enter a single console line without the leading `//`, for example `input /echo XIChat test`. The form runs it on submission. Use up to 120 printable ASCII characters without semicolons. The confirmation reports submission only. Console output stays in Windower.
 
-If your license allows it, **Status** shows your character's jobs, zone, HP, MP and TP. **Party Info** shows the current party's names, activity and available vitals. Both request a snapshot when you click. They do not send anything to game chat.
+If your license allows it, **Status** shows your character's jobs, zone, HP, MP and TP. **Party Info** shows the current party's names, activity, available vitals and known zones. Members in your zone also show a map square when Windower can locate them. Both request a snapshot when you click. They do not send anything to game chat.
 
 On a personally licensed character, you can reply by tell to a player who examines you or directs an emote at you. Use **Reply as** on the notification. This uses the same permissions as sending a tell.
 

@@ -14,6 +14,35 @@ local function percentage(value)
     if number and number >= 0 and number <= 100 then return math.floor(number) end
 end
 
+local function party_location(member, player, info)
+    local me = member.name == player.name
+    local id = me and info.zone or tonumber(member.zone)
+    if not id or id <= 0 then return end
+    local zone = resources and resources.zones and resources.zones[id]
+    local name = zone and (zone.en or zone.name)
+    if type(name) ~= 'string' or name == '' or name == 'unknown' then return end
+    name = name:sub(1,64):gsub("[^%w .%-%'#%[%]]", '')
+    if id ~= info.zone or not windower.ffxi.get_position then return name end
+
+    -- Calling get_position without an index always returns our own square.
+    local ok, pos
+    if me then
+        ok, pos = pcall(windower.ffxi.get_position)
+    else
+        local mob = member.mob
+        if not mob or type(mob.index) ~= 'number' or mob.index <= 0
+            or (mob.id and member.id and mob.id ~= member.id) then return name end
+        ok, pos = pcall(windower.ffxi.get_position, mob.index)
+    end
+    if ok and type(pos) == 'string' then
+        local col, row = pos:upper():match('^%s*%(?([A-P])%-(%d%d?)%)?%s*$')
+        if row and tonumber(row) >= 1 and tonumber(row) <= 16 then
+            return name, col .. '-' .. tonumber(row)
+        end
+    end
+    return name
+end
+
 -- Keep missing mob data distinct from status 0 (idle). Do not send the mob table.
 local function party_status(member, player, info)
     local zone = tonumber(member.zone)
@@ -27,8 +56,8 @@ end
 
 return function(session, mode, expires)
     local settings = addon_state.settings
-    local now, deadline = os.time(), tonumber(expires)
-    if not deadline or deadline <= now * 1000 or deadline > (now + 19) * 1000 then return 'expired' end
+    local left, reason = require('clock-sync').remaining(session, expires)
+    if not left then return reason end
     if addon_state.unloading or not settings or not settings.websocket
         or (mode ~= 'character_status' and mode ~= 'party_status') then return 'blocked' end
     local info, player = windower.ffxi.get_info(), windower.ffxi.get_player()
@@ -58,6 +87,7 @@ return function(session, mode, expires)
             if member and member.name and member.name ~= '' then
                 local row = vitals(member)
                 row.status = party_status(member, player, info)
+                row.zone, row.position = party_location(member, player, info)
                 row.hpp, row.mpp = percentage(member.hpp), percentage(member.mpp)
                 if row.hp and row.hpp then hp_count = hp_count + 1 end
                 if row.mp and row.mpp then mp_count = mp_count + 1 end

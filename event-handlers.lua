@@ -93,7 +93,7 @@ function addon_onStatusChange(new_status_id, old_status_id)
 end
 
 function addon_onZoneChange(new_zone_id, old_zone_id)
-    addon_state.chat_block_until = os.time() + 5
+    addon_state.chat_block_until = require('clock-sync').seconds() + 5
 
     -- Exit early of this message type is not allowed
     if not isPersonalMessageTypeAllowed('zone') then

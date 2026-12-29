@@ -2,6 +2,7 @@
 local submit = require('personal-chat')
 local query = require('personal-status')
 local relay = require('tell-relay')
+local clock = require('clock-sync')
 local ws = {}
 local current
 local status = 'disabled'
@@ -31,6 +32,7 @@ local function poll(session)
             return
         end
         -- Even an empty poll refreshes the watchdog. Limit work on each frame.
+        clock.socket(session)
         relay.poll(session)
         for i = 1, 5 do
             local event, value, mode, to, text, expires, generation = dll.ws_receive(id)
@@ -85,6 +87,7 @@ function ws.start()
         return
     end
     local session = {dll = dll, id = id, player = player.name, server = license.server_name}
+    clock.connecting(settings, dll)
     current = session
     coroutine.schedule(function() poll(session) end, 0)
 end
@@ -126,6 +129,7 @@ function ws.command(action, toggle)
         return
     end
     writeMessage('XIChat HTTP module: %s', http.module_name or 'unknown')
+    writeMessage('XIChat clock: %s', clock.describe())
     writeMessage('XIChat local settings: tell %s, party %s', settings.tell_send and 'per license' or 'off',
         settings.party_send and 'per license' or 'off')
     writeMessage('XIChat local settings: LS1 %s, LS2 %s, Windower commands %s',

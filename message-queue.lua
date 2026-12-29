@@ -35,6 +35,9 @@ end
 -- Appends an item at the end of the queue
 function message_queue:enqueue(item)
     if item then
+        if item.mode == 'linkshell' then
+            item.synchronized_timestamp_ms = require('clock-sync').utc_ms()
+        end
         table.insert(self.queue, item)
     end
 

@@ -1,4 +1,4 @@
-local HTTP_DLL_VERSION  = '16'
+local HTTP_DLL_VERSION  = '17'
 local HTTP_DLL_NAME     = 'windower_http' .. HTTP_DLL_VERSION
 local ADDON_PATH        = windower.addon_path:gsub('\\', '/'):gsub('//', '/')
 
@@ -6,8 +6,12 @@ package.cpath = package.cpath .. ';' .. (ADDON_PATH .. 'dll/?.dll')
 
 local helper = {}
 
--- Upgrades can arrive before the matching DLL. Keep HTTP working on version 15.
+-- Preserve v16 WebSockets and v15 forwarding during partial upgrades.
 local loaded, module = pcall(require, HTTP_DLL_NAME)
+if not loaded then
+    HTTP_DLL_NAME = 'windower_http16'
+    loaded, module = pcall(require, HTTP_DLL_NAME)
+end
 if loaded then
     helper.http = module
 else
